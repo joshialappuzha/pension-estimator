@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bank Pension Updation and Arrears Estimator</title>
+<style>
+:root{--primary:#0f4c81;--primary-dark:#093154;--accent:#15803d;--accent-bg:#f0fdf4;--border:#cbd5e1;--bg:#f1f5f9;--text:#1e293b;--warn:#b45309}
+*{box-sizing:border-box}
+body{font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:16px;font-size:14px}
+.container{max-width:1100px;margin:0 auto}
+h1{font-size:20px;color:var(--primary-dark);margin:0 0 4px}
+h3{font-size:14px;color:var(--primary-dark);margin:14px 0 6px}
+.sub{color:#475569;margin:0 0 12px;font-size:13px}
+.small{font-size:11px;color:#64748b}
+.panel{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 10px;color:var(--primary-dark);display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-weight:bold;font-size:12px;margin-bottom:4px}
+input,select{width:100%;padding:7px;border:1px solid var(--border);border-radius:5px;font-size:14px;background:#fff;min-height:38px}
+input[readonly]{background:#e2e8f0;color:#334155}
+.inline{display:flex;gap:6px}
+.inline select{flex:2}
+.inline input{flex:1}
+.btn-row{margin-top:12px}
+.btn{padding:9px 16px;border:0;border-radius:5px;background:var(--primary);color:#fff;font-weight:bold;cursor:pointer;margin-right:6px}
+.btn.green{background:var(--accent)}
+.btn.grey{background:#64748b}
+.btn:disabled{background:#94a3b8;cursor:not-allowed}
+.toggle-btn{background:#fff;border:1px solid var(--border);border-radius:4px;padding:3px 10px;cursor:pointer;font-size:12px}
+.body-hidden{display:none}
+.status{font-size:13px;margin-top:8px;color:var(--warn);font-weight:bold}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.card{border:1px solid var(--border);border-radius:6px;padding:10px;background:#fff}
+.card.good{background:var(--accent-bg);border-color:#86efac}
+.card .k{font-size:12px;color:#475569}
+.card .v{font-size:19px;font-weight:bold;color:var(--primary-dark)}
+.card .s{font-size:11px;color:#64748b}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid var(--border);padding:5px 6px;text-align:right}
+th{background:#e2e8f0;text-align:center}
+td.l,th.l{text-align:left}
+tr.lower td{background:#fef3c7}
+.warnbox{display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:10px;margin-bottom:10px;color:#78350f;font-size:13px}
+.credit{background:var(--accent-bg);border:1px solid #86efac;border-radius:6px;padding:10px;font-size:13px}
+ol.disc li{margin-bottom:6px;font-size:12px}
+#printFooter{display:none}
+@page{size:A4 portrait;margin:10mm 10mm 18mm 10mm}
+@media print{
+  body{background:#fff;padding:0;font-size:9pt}
+  .container{max-width:none}
+  #creditBox,#factorsPanel,#drPanel,#optionsPanel,.btn-row,.toggle-btn,.no-print{display:none!important}
+  .panel{border:none;padding:0;margin-bottom:6px}
+  table{font-size:8pt}
+  th,td{padding:2px 3px}
+  tr,.card{break-inside:avoid}
+  #printFooter{display:block;position:fixed;bottom:0;left:0;right:0;font-size:7.5pt;color:#334155;border-top:1px solid #64748b;padding-top:3px;background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Bank Pension Updation and Arrears Estimator</h1>
+<p class="sub">For IBA member bank pensioners and family pensioners. Estimate only.</p>
+
+<div class="credit" id="creditBox">
+Developed by Joshi R, SBI Avalookunnu Br., Alappuzha Kerala Circle. Mob: 94460 58060.<br>
+<span class="small">Estimate only. Verify all figures against official DFS/RBI/IBA orders before use.</span>
+</div>
+<p></p>
+
+<div class="panel" id="inputPanel">
+<h2>Pensioner details</h2>
+<div class="grid">
+  <div>
+    <label for="retireMonth">Retirement / death (month and year)</label>
+    <div class="inline">
+      <select id="retireMonth">
+        <option value="1">Jan</option>
+        <option value="2">Feb</option>
+        <option value="3">Mar</option>
+        <option value="4">Apr</option>
+        <option value="5">May</option>
+        <option value="6" selected>Jun</option>
+        <option value="7">Jul</option>
+        <option value="8">Aug</option>
+        <option value="9">Sep</option>
+        <option value="10">Oct</option>
+        <option value="11">Nov</option>
+        <option value="12">Dec</option>
+      </select>
+      <input type="number" id="retireYear" min="1986" max="2026" value="2011">
+    </div>
+  </div>
+  <div>
+    <label for="basicPension">Basic Pension (₹)</label>
+    <input type="number" id="basicPension" min="0" step="0.01" placeholder="e.g. 19455">
+  </div>
+  <div>
+    <label for="exGratia">Monthly fixed ex-gratia (₹)</label>
+    <input type="number" id="exGratia" min="0" step="1" value="0">
+  </div>
+  <div>
+    <label for="currentDR">Current DR (locked, from DR chart)</label>
+    <input type="text" id="currentDR" readonly>
+  </div>
+</div>
+<div id="optionsPanel" style="margin-top:12px">
+  <label for="arrearBasis">Arrears effective-date basis</label>
+  <select id="arrearBasis">
+    <option value="sc" selected>Supreme Court Judgment Basis: each revision at its own date; arrears w.e.f. 01.03.2019</option>
+    <option value="rbi">RBI Circulars Cut-Off Dates: 2019 Base w.e.f. Mar 2019, ×1.43 Nov 2022, ×1.63 Jun 2023</option>
+  </select>
+</div>
+<div class="btn-row">
+  <button type="button" class="btn green" id="calcBtn">Calculate</button>
+  <button type="button" class="btn grey" id="resetBtn">Reset</button>
+  <button type="button" class="btn" id="printBtn" disabled>Print (A4)</button>
+</div>
+<div class="status no-print" id="statusLine"></div>
+</div>
+
+<div class="panel" id="factorsPanel">
+<h2>Revision factors (locked) <button class="toggle-btn" id="factorsBtn" type="button">Show</button></h2>
+<div id="factorsBody" class="body-hidden">
+  <div class="grid" id="factorsGrid"></div>
+  <p class="small">Official revision factors are locked to prevent accidental edits. Each factor multiplies the cumulative basic pension and rounds to whole rupees.</p>
+</div>
+</div>
+
+<div class="panel" id="drPanel">
+<h2>Reference: settlement table and half-yearly DR chart <button class="toggle-btn" id="drBtn" type="button">Show</button></h2>
+<div id="drBody" class="body-hidden">
+  <div class="tablewrap"><table id="settleTable"></table></div>
+  <h3>Half-yearly DR chart (% of basic)</h3>
+  <div class="tablewrap"><table id="drTable"></table></div>
+</div>
+</div>
+
+<div class="panel" id="resultsSection" style="display:none">
+<h2>Results</h2>
+<p class="sub" id="basisLine"></p>
+<div class="warnbox" id="warnBox"></div>
+
+<div class="cards">
+  <div class="card"><div class="k">Existing gross (latest period)</div><div class="v" id="cardOldGross"></div><div class="s" id="cardOldSub"></div></div>
+  <div class="card good"><div class="k">Revised gross (latest period)</div><div class="v" id="cardNewGross"></div><div class="s" id="cardNewSub"></div></div>
+  <div class="card"><div class="k">Monthly increase</div><div class="v" id="cardMonthlyHike"></div><div class="s" id="cardHikePct"></div></div>
+  <div class="card good"><div class="k">Total arrears (before tax and recoveries)</div><div class="v" id="cardTotalArrears"></div><div class="s" id="cardArrearSub"></div></div>
+</div>
+
+<h3>Revision stages</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th class="l">Stage</th><th>Factor</th><th>Effective from</th></tr></thead>
+  <tbody id="stageTableBody"></tbody>
+</table>
+</div>
+
+<h3>Arrears schedule: Mar 2019 to <span id="endLabel"></span></h3>
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr>
+      <th class="l">Period</th><th>Months</th><th>Existing DR %</th><th>Existing gross</th>
+      <th>Revised basic</th><th>Revised DR %</th><th>Revised gross</th><th>Monthly difference</th><th>Arrears</th>
+    </tr>
+  </thead>
+  <tbody id="arrearTableBody"></tbody>
+</table>
+</div>
+
+<h3>Notes and disclaimer</h3>
+<ol class="disc">
+  <li>Computational estimate only. It is not a sanction order, a pension payment order or legal advice.</li>
+  <li>Basic Pension is the full entitlement before commutation. Commutation reduces only the monthly amount paid for the commuted portion; it does not reduce the basic pension entitlement. Restoration of the commuted portion and its arrears are not modelled.</li>
+  <li>Existing gross uses the Basic Pension entered, in every period, as the amount currently paid. The revised basic changes only on the stage dates shown in the stage table, and each stage is applied to the cumulative basic and rounded to whole rupees.</li>
+  <li>Supreme Court option: each stage takes effect on its own notional date (2012 stage from 01.11.2012; 2017 stage from 01.11.2017; 2022 stage from 01.11.2022). Arrears run from 01.03.2019, as stated in the judgment (paras 45 and 46). RBI cut-off option: 2012 stage from 01.03.2019 (the DFS letter of 05.03.2019 gives no implementing date); 1.43 stage from 01.11.2022 (RBI letter 28.01.2026); 1.63 stage from June 2023, with no arrears before 12.06.2023 (DFS letter 21.06.2023).</li>
+  <li>Per DFS letter dated 05.03.2019 and Corrigendum dated 04.06.2019, pre-01.11.1997 pensioners (4th, 5th and 6th BPS) whose pension was upgraded onto 1997 scales under earlier Court orders receive the same 3.63 factor onto the 2012 base as 7th BPS (1997–2002) retirees. If a 4th/5th or 6th BPS retiree's basic was never upgraded to 1997 scales, enable or adjust the pre-1997 stage factors in the editable factors panel.</li>
+  <li>Supreme Court judgment: M.C. Singla &amp; Ors. v. Union of India &amp; Ors., 2026 INSC 1345 (11.12.2026), paras 45 and 46. It directs revised pension and arrears "with effect from 1st March, 2019" for the eligible appellants and extends the benefit to eligible retirees of IBA member banks as at the 1993 settlement. Banks must complete the exercise within three months of the judgment (about 11.03.2027).</li>
+  <li>DR basis is fixed. From 01.11.2022 the revised DR is the 12th BPS chart (RBI letter 28.01.2026, CPI(IW) 123.03). Before 01.11.2022, the revised DR is the 11th BPS chart wherever a revision stage applies.</li>
+  <li>Existing gross pension protection applies: where calculated revised gross falls below existing gross (such as under RBI cut-off dates prior to June 2023), the period is protected at existing gross with ₹0 monthly difference so no negative arrears are deducted.</li>
+  <li>DR rates match the official half-yearly chart (including graded/tapering DR for 4th–7th BPS retirees up to Sep 2023 and 100% DA neutralization plus ₹800/₹450 slab allowance w.e.f. Oct 2023). Ex-gratia is counted from Nov 2022 in existing gross only (subsumed on pension updation and netted off arrears).</li>
+  <li>Final figures remain subject to official IBA/DFS notification. Commutation or TDS is not deducted. The developer accepts no liability.</li>
+</ol>
+<div class="credit" style="margin-top:10px">Developed by Joshi R, SBI Avalookunnu Br., Alappuzha Kerala Circle. Mob: 94460 58060.</div>
+</div>
+
+</div>
+
+<div id="printFooter">
+Developed by Joshi R, SBI Avalookunnu Br., Alappuzha Kerala Circle. Mob: 94460 58060.<br>
+Computational estimate only. Verify against official orders before use.
+</div>
+
+<script>
+/* ---------- Constants ---------- */
+const DR_CUTOVER = 202211;      // 12th BPS DR chart applies from 01.11.2022 (RBI 28.01.2026)
+const EX_GRATIA_FROM = 202211;  // ex-gratia counted from Nov 2022
+const PERIOD_START = 201903;    // arrears schedule starts 01.03.2019 (SC judgment paras 45-46)
+
+/* Stage effective dates (YYYYMM) for each arrears basis */
+const ARREAR_BASIS = {
+  sc:  { eff2012: 201211, eff2017: 201711, eff2022: 202211 },  // each stage at its own notional date
+  rbi: { eff2012: 201903, eff2017: 202306, eff2022: 202211 }   // RBI letter dates
+};
+
+const FACTORS = [
+  { id:'f_pre97_6', short:'5th→6th BPS (if un-upgraded)', label:'5th→6th BPS factor (1986–92/93, set 1.00 if already upgraded to 1997 base)', def:'1.00', src:'Set 2.11 only if un-upgraded' },
+  { id:'f_pre97_7', short:'6th→7th BPS (if un-upgraded)', label:'6th→7th BPS factor (1992/93–98, set 1.00 if already upgraded to 1997 base)', def:'1.00', src:'Set 1.62 only if un-upgraded' },
+  { id:'f2012_pre', short:'2012 (pre-2002 retirees)',     label:'2012 revision factor, pre-01.11.2002 retirees (5th to 7th BPS)', def:'3.63', src:'DFS 05.03.2019' },
+  { id:'f2012_8',   short:'2012 (8th BPS)',               label:'2012 revision factor, 01.11.2002 to 31.10.2007 retirees (8th BPS)', def:'2.44', src:'DFS 05.03.2019' },
+  { id:'f2012_9',   short:'2012 (9th BPS)',               label:'2012 revision factor, 01.11.2007 to 31.10.2012 retirees (9th BPS)', def:'1.76', src:'DFS 05.03.2019' },
+  { id:'f2017',     short:'2017 revision',                label:'2017 revision factor, pre-01.11.2017 retirees (5th to 10th BPS)', def:'1.63', src:'DFS 21.06.2023; RBI 13.07.2023' },
+  { id:'f2022',     short:'2022 revision',                label:'2022 revision factor, pre-01.11.2022 retirees (5th to 11th BPS)', def:'1.43', src:'RBI 28.01.2026' }
+];
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const BPS_NAMES = {5:'4th & 5th BPS',6:'6th BPS',7:'7th BPS',8:'8th BPS',9:'9th BPS',10:'10th BPS',11:'11th BPS',12:'12th BPS'};
+const DR_COLS = ['4th & 5th','6th','7th','8th','9th','10th','11th','12th'];
+
+const SETTLE_ROWS = [
+  ['4th & 5th BPS','01.01.1986–31.10.1992 (Officers: up to 30.06.1993)','600','0.67%'],
+  ['6th BPS','01.11.1992–31.03.1998 (Officers: from 01.07.1993)','1148','0.35%'],
+  ['7th BPS','01.04.1998–31.10.2002','1684','0.24%'],
+  ['8th BPS','01.11.2002–31.10.2007','2288','0.18%'],
+  ['9th BPS','01.11.2007–31.10.2012','2836','0.15%'],
+  ['10th BPS','01.11.2012–31.10.2017','4440','0.10%'],
+  ['11th BPS','01.11.2017–31.10.2022','6352','0.07%'],
+  ['12th BPS','on or after 01.11.2022','8088 (CPI-IW 123.03, base 2016=100)','1.00% per 1-point rise']
+];
+
+/* Half-yearly DR chart. dr[] = 5th&4th, 6th, 7th, 8th, 9th, 10th, 11th, 12th (% of basic) */
+const DR_ROWS = [
+  {s:201903,e:201907,dr:[1052.57,501.90,312.00,206.82,151.80,61.10,9.31,0.00],t5:[1052.57,864.05,518.43,267.07],t6:[501.90,415.86,243.78,129.06],t7:[312.00,260.00,156.00,78.00]},
+  {s:201908,e:202001,dr:[1099.47,526.40,328.80,219.42,162.30,68.10,14.21,0.00],t5:[1099.47,902.55,541.53,278.97],t6:[526.40,436.16,255.68,135.36],t7:[328.80,274.00,164.40,82.20]},
+  {s:202002,e:202007,dr:[1151.73,553.70,347.52,233.46,174.00,75.90,19.67,0.00],t5:[1151.73,945.45,567.27,292.23],t6:[553.70,458.78,268.94,142.38],t7:[347.52,289.60,173.76,86.88]},
+  {s:202008,e:202101,dr:[1162.45,559.30,351.36,236.34,176.40,77.50,20.79,0.00],t5:[1162.45,954.25,572.55,294.95],t6:[559.30,463.42,271.66,143.82],t7:[351.36,292.80,175.68,87.84]},
+  {s:202102,e:202107,dr:[1214.04,586.25,369.84,250.20,187.95,85.20,26.18,0.00],t5:[1214.04,996.60,597.96,308.04],t6:[586.25,485.75,284.75,150.75],t7:[369.84,308.20,184.92,92.46]},
+  {s:202108,e:202201,dr:[1229.45,594.30,375.36,254.34,191.40,87.50,27.79,0.00],t5:[1229.45,1009.25,605.55,311.95],t6:[594.30,492.42,288.66,152.82],t7:[375.36,312.80,187.68,93.84]},
+  {s:202202,e:202207,dr:[1279.03,620.20,393.12,267.66,202.50,94.90,32.97,0.00],t5:[1279.03,1049.95,629.97,324.53],t6:[620.20,513.88,301.24,159.48],t7:[393.12,327.60,196.56,98.28]},
+  {s:202208,e:202210,dr:[1315.88,639.45,406.32,277.56,210.75,100.40,36.82,0.00],t5:[1315.88,1080.20,648.12,333.88],t6:[639.45,529.83,310.59,164.43],t7:[406.32,338.60,203.16,101.58]},
+  {s:202211,e:202301,dr:[1315.88,639.45,406.32,277.56,210.75,100.40,36.82,5.60],t5:[1315.88,1080.20,648.12,333.88],t6:[639.45,529.83,310.59,164.43],t7:[406.32,338.60,203.16,101.58]},
+  {s:202302,e:202305,dr:[1357.42,661.15,421.20,288.72,220.05,106.60,41.16,9.40],t5:[1357.42,1114.30,668.58,344.42],t6:[661.15,547.81,321.13,170.01],t7:[421.20,351.00,210.60,105.30]},
+  {s:202306,e:202307,dr:[1357.42,661.15,421.20,288.72,220.05,106.60,41.16,9.40],t5:[1357.42,1114.30,668.58,344.42],t6:[661.15,547.81,321.13,170.01],t7:[421.20,351.00,210.60,105.30]},
+  {s:202308,e:202309,dr:[1386.90,676.55,431.76,296.64,226.65,111.00,44.24,12.07],t5:[1386.90,1138.50,683.10,351.90],t6:[676.55,560.57,328.61,173.97],t7:[431.76,359.80,215.88,107.94]},
+  {s:202310,e:202401,dr:[1386.90,676.55,431.76,296.64,226.65,111.00,44.24,12.07],t5:[1386.90,1386.90,1386.90,1386.90],t6:[676.55,676.55,676.55,676.55],t7:[431.76,431.76,431.76,431.76]},
+  {s:202402,e:202407,dr:[1427.77,697.90,446.40,307.62,235.80,117.10,48.51,15.73],t5:[1427.77,1427.77,1427.77,1427.77],t6:[697.90,697.90,697.90,697.90],t7:[446.40,446.40,446.40,446.40]},
+  {s:202408,e:202501,dr:[1443.18,705.95,451.92,311.76,239.25,119.40,50.12,17.20],t5:[1443.18,1443.18,1443.18,1443.18],t6:[705.95,705.95,705.95,705.95],t7:[451.92,451.92,451.92,451.92]},
+  {s:202502,e:202507,dr:[1487.40,729.05,467.76,323.64,249.15,126.00,54.74,21.20],t5:[1487.40,1487.40,1487.40,1487.40],t6:[729.05,729.05,729.05,729.05],t7:[467.76,467.76,467.76,467.76]},
+  {s:202508,e:202601,dr:[1487.40,729.05,467.76,323.64,249.15,126.00,54.74,21.13],t5:[1487.40,1487.40,1487.40,1487.40],t6:[729.05,729.05,729.05,729.05],t7:[467.76,467.76,467.76,467.76]},
+  {s:202602,e:202607,dr:[1528.94,750.75,482.64,334.80,258.45,132.20,59.08,25.00],t5:[1528.94,1528.94,1528.94,1528.94],t6:[750.75,750.75,750.75,750.75],t7:[482.64,482.64,482.64,482.64]},
+  {s:202608,e:202612,dr:[1560.43,767.20,493.92,343.26,265.50,136.90,62.37,27.83],t5:[1560.43,1560.43,1560.43,1560.43],t6:[767.20,767.20,767.20,767.20],t7:[493.92,493.92,493.92,493.92]}
+];
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+function ymLabel(ym){ return MONTHS[(ym%100)-1] + ' ' + Math.floor(ym/100); }
+function monthIndex(ym){ return Math.floor(ym/100)*12 + (ym%100) - 1; }
+function countMonths(a,b){ return monthIndex(b) - monthIndex(a) + 1; }
+function nextYM(ym){ let y=Math.floor(ym/100), m=(ym%100)+1; if(m>12){ y++; m=1; } return y*100+m; }
+function fmt(n){ const r=Math.round(n); return (r<0?'−₹':'₹') + Math.abs(r).toLocaleString('en-IN'); }
+
+function getBracket(ym){
+  if(ym<199211) return 5;
+  if(ym<199804) return 6;
+  if(ym<200211) return 7;
+  if(ym<200711) return 8;
+  if(ym<201211) return 9;
+  if(ym<201711) return 10;
+  if(ym<202211) return 11;
+  return 12;
+}
+
+const NEUTRALIZATION_FROM = 202310; // 100% DA neutralization + Rs.800/450 allowance w.e.f. Oct 2023
+
+function slabAllow(b, br, ym){
+  if(ym && ym < NEUTRALIZATION_FROM) return 0;
+  if(br===5) return b<=1250 ? 800 : (b<=2000 ? 450 : 0);
+  if(br===6) return b<=2400 ? 800 : (b<=3850 ? 450 : 0);
+  if(br===7) return b<=3550 ? 800 : (b<=5650 ? 450 : 0);
+  return 0;
+}
+
+function calcTaperingDR(basic, limits, rates){
+  const [L1, L2, L3] = limits;
+  const [r1, r2, r3, r4] = rates;
+  const b1 = Math.min(basic, L1);
+  const b2 = Math.max(0, Math.min(basic, L2) - L1);
+  const b3 = Math.max(0, Math.min(basic, L3) - L2);
+  const b4 = Math.max(0, basic - L3);
+  const amt = Math.round((b1*r1 + b2*r2 + b3*r3 + b4*r4) / 100);
+  const effPct = basic > 0 ? ((b1*r1 + b2*r2 + b3*r3 + b4*r4) / basic) : r1;
+  return {amt, effPct};
+}
+
+function calcExistingDRInfo(row, basic, br){
+  if(row.s < NEUTRALIZATION_FROM){
+    if(br===5) return calcTaperingDR(basic, [1250, 2000, 2130], row.t5);
+    if(br===6) return calcTaperingDR(basic, [2400, 3850, 4100], row.t6);
+    if(br===7) return calcTaperingDR(basic, [3550, 5650, 6010], row.t7);
+  }
+  const rate = row.dr[br - 5];
+  return {amt: Math.round(basic * rate / 100), effPct: rate};
+}
+
+function buildStages(basisKey, bracket, F){
+  const b = ARREAR_BASIS[basisKey];
+  const st = [];
+  if(bracket===5 && F.f_pre97_6 !== 1){
+    st.push({name:'6th BPS pre-upgrade stage', factor:F.f_pre97_6, eff:b.eff2012});
+  }
+  if((bracket===5 || bracket===6) && F.f_pre97_7 !== 1){
+    st.push({name:'7th BPS pre-upgrade stage', factor:F.f_pre97_7, eff:b.eff2012});
+  }
+  if(bracket>=5 && bracket<=9){
+    const factor = bracket===8 ? F.f2012_8 : (bracket===9 ? F.f2012_9 : F.f2012_pre);
+    st.push({name:'2012 revision', factor, eff:b.eff2012});
+  }
+  if(bracket>=5 && bracket<=10) st.push({name:'2017 revision', factor:F.f2017, eff:b.eff2017});
+  if(bracket>=5 && bracket<=11) st.push({name:'2022 revision', factor:F.f2022, eff:b.eff2022});
+  return st;
+}
+
+/* Revised basic in force in a given month: stages applied in order, each to the cumulative basic, rounded */
+function revisedBasic(basic, stages, ym){
+  let v = basic, applied = 0;
+  for(const s of stages){
+    if(ym>=s.eff){ v = Math.round(v*s.factor); applied++; }
+  }
+  return {basic:v, applied};
+}
+
+function computeRow(row, c){
+  const exDRInfo = calcExistingDRInfo(row, c.basic, c.bracket);
+  const exDR = exDRInfo.effPct;
+  const exDRamt = exDRInfo.amt;
+  const exSlab = slabAllow(c.basic, c.bracket, row.s);
+  const exgPaid = row.s>=EX_GRATIA_FROM ? c.exG : 0;
+  const exGross = c.basic + exDRamt + exSlab + exgPaid;
+
+  const rev = revisedBasic(c.basic, c.stages, row.s);
+  let revDR = exDR;
+  let revDRamt = exDRamt;
+  let revSlab = exSlab;
+  if(rev.applied>0){
+    revDR = row.s<DR_CUTOVER ? row.dr[6] : row.dr[7];
+    revDRamt = Math.round(rev.basic*revDR/100);
+    revSlab = 0;
+  }
+  const rawRevGross = rev.basic + revDRamt + revSlab;
+  const protectedPeriod = rawRevGross < exGross;
+  const revGross = protectedPeriod ? exGross : rawRevGross;
+
+  const diff = Math.max(0, revGross - exGross);
+  const from = Math.max(row.s, c.arrStart);
+  const months = from<=row.e ? countMonths(from, row.e) : 0;
+  return {row, exDR, exGross, revBasic:rev.basic, revDR, revGross, diff, months,
+          arrears: diff*months, lower: protectedPeriod, applied: rev.applied};
+}
+
+/* ---------- Input reading and validation ---------- */
+function readInputs(){
+  const mo = parseInt($('retireMonth').value,10);
+  const yr = parseInt($('retireYear').value,10);
+  if(!(yr>=1986 && yr<=2026)) throw new Error('Retirement / death year must be between 1986 and 2026.');
+  const retYM = yr*100 + mo;
+  if(retYM>202612) throw new Error('Retirement / death date must be on or before December 2026.');
+
+  const basicRaw = $('basicPension').value.trim();
+  const basic = Number(basicRaw);
+  if(basicRaw==='' || !isFinite(basic) || basic<=0) throw new Error('Enter a valid Basic Pension (₹) greater than zero.');
+
+  const exRaw = $('exGratia').value.trim();
+  const exG = exRaw==='' ? 0 : Number(exRaw);
+  if(!isFinite(exG) || exG<0) throw new Error('Monthly ex-gratia must be zero or a positive amount.');
+
+  return {retYM, basic, exG, basis:$('arrearBasis').value};
+}
+
+function readFactors(){
+  const F = {};
+  for(const f of FACTORS){
+    const raw = $(f.id).value.trim();
+    const n = Number(raw);
+    if(raw==='' || !isFinite(n) || n<=0){
+      throw new Error('Revision factor "' + f.short + '" is blank or invalid. Enter a positive number, or press Reset to restore the defaults.');
+    }
+    F[f.id] = n;
+  }
+  return F;
+}
+
+/* ---------- Calculation ---------- */
+function calculate(){
+  let inp, F;
+  try{
+    inp = readInputs();
+    F = readFactors();
+  }catch(err){
+    alert(err.message);
+    return;
+  }
+
+  const bracket = getBracket(inp.retYM);
+  const stages = buildStages(inp.basis, bracket, F);
+  const arrStart = Math.max(PERIOD_START, nextYM(inp.retYM));
+  const ctx = {basic:inp.basic, exG:inp.exG, bracket, stages, arrStart};
+  const rows = DR_ROWS.map(r => computeRow(r, ctx));
+
+  const last = rows[rows.length-1];
+  const totalArrears = rows.reduce((a,r)=>a+r.arrears, 0);
+  const totalMonths = rows.reduce((a,r)=>a+r.months, 0);
+  const lowerCount = rows.filter(r => r.lower && r.months>0).length;
+  const endLbl = ymLabel(DR_ROWS[DR_ROWS.length-1].e);
+
+  $('basisLine').textContent =
+    'Basis: ' + $('arrearBasis').selectedOptions[0].text + '. ' +
+    BPS_NAMES[bracket] + ', retired/died ' + ymLabel(inp.retYM) + '. ' +
+    'Arrears from ' + ymLabel(arrStart) + '. Existing Basic Pension ' + fmt(inp.basic) +
+    '; ex-gratia ' + fmt(inp.exG) + '/mo from ' + ymLabel(EX_GRATIA_FROM) + ' (existing gross only).';
+
+  $('cardOldGross').textContent = fmt(last.exGross);
+  $('cardOldSub').textContent = endLbl + ' · DR ' + last.exDR.toFixed(2) + '%';
+  $('cardNewGross').textContent = fmt(last.revGross);
+  $('cardNewSub').textContent = 'Revised basic ' + fmt(last.revBasic) + ' · DR ' + last.revDR.toFixed(2) + '%';
+  $('cardMonthlyHike').textContent = fmt(last.diff);
+  $('cardHikePct').textContent = last.exGross>0
+    ? (last.diff/last.exGross*100).toFixed(2) + '% of existing gross' : '';
+  $('cardTotalArrears').textContent = fmt(totalArrears);
+  $('cardArrearSub').textContent = totalMonths>0
+    ? totalMonths + ' months, ' + ymLabel(arrStart) + ' to ' + endLbl
+    : 'No arrears period in the schedule';
+
+  renderStages(stages);
+  renderArrears(rows, totalArrears);
+  $('endLabel').textContent = endLbl;
+
+  const warn = $('warnBox');
+  if(totalMonths===0){
+    warn.textContent = 'No arrears period falls in the schedule for this retirement date.';
+  }else if(lowerCount>0){
+    warn.textContent = lowerCount + ' schedule period(s) had calculated gross below existing gross (highlighted) and have been protected at existing gross (₹0 monthly difference; no negative arrears deducted). ' +
+      'Confirm the DR basis, factors and effective dates against the official orders before relying on the figures.';
+  }else{
+    warn.textContent = 'No schedule period shows revised gross below existing gross for these inputs. ' +
+      'Confirm the factors and effective dates against the official orders before relying on the figures.';
+  }
+  warn.style.display = 'block';
+
+  $('resultsSection').style.display = 'block';
+  $('printBtn').disabled = false;
+  $('statusLine').textContent = 'Calculated. Print is enabled.';
+  $('resultsSection').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- Rendering ---------- */
+function renderStages(stages){
+  const tb = $('stageTableBody');
+  if(!stages.length){
+    tb.innerHTML = '<tr><td class="l" colspan="3">No revision stage applies to this bracket (12th BPS). Arrears: nil.</td></tr>';
+    return;
+  }
+  tb.innerHTML = stages.map(s =>
+    '<tr><td class="l">' + s.name + '</td><td>' + s.factor + '</td><td>' + ymLabel(s.eff) + '</td></tr>'
+  ).join('');
+}
+
+function renderArrears(rows, totalArrears){
+  const body = rows.map(r => {
+    const cls = (r.lower && r.months>0) ? ' class="lower"' : '';
+    const per = ymLabel(r.row.s) + ' – ' + ymLabel(r.row.e);
+    return '<tr' + cls + '>' +
+      '<td class="l">' + per + '</td>' +
+      '<td>' + (r.months || '–') + '</td>' +
+      '<td>' + r.exDR.toFixed(2) + '</td>' +
+      '<td>' + fmt(r.exGross) + '</td>' +
+      '<td>' + fmt(r.revBasic) + '</td>' +
+      '<td>' + r.revDR.toFixed(2) + '</td>' +
+      '<td>' + fmt(r.revGross) + '</td>' +
+      '<td>' + fmt(r.diff) + '</td>' +
+      '<td>' + (r.months ? fmt(r.arrears) : '–') + '</td>' +
+      '</tr>';
+  }).join('');
+  $('arrearTableBody').innerHTML = body +
+    '<tr><td class="l" colspan="8"><b>Total arrears</b></td><td><b>' + fmt(totalArrears) + '</b></td></tr>';
+}
+
+function renderReference(){
+  $('settleTable').innerHTML =
+    '<thead><tr><th class="l">Settlement</th><th class="l">Period</th><th>Points</th><th>Rate per slab</th></tr></thead><tbody>' +
+    SETTLE_ROWS.map(r => '<tr><td class="l">' + r[0] + '</td><td class="l">' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>').join('') +
+    '</tbody>';
+  $('drTable').innerHTML =
+    '<thead><tr><th class="l">Period</th>' + DR_COLS.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>' +
+    DR_ROWS.map(r => '<tr><td class="l">' + ymLabel(r.s) + ' – ' + ymLabel(r.e) + '</td>' +
+      r.dr.map(v => '<td>' + v.toFixed(2) + '</td>').join('') + '</tr>').join('') +
+    '</tbody>';
+}
+
+function buildFactorInputs(){
+  $('factorsGrid').innerHTML = FACTORS.map(f =>
+    '<div><label for="' + f.id + '">' + f.label + '</label>' +
+    '<input type="number" step="0.01" min="0" id="' + f.id + '" value="' + f.def + '" readonly tabindex="-1">' +
+    '<div class="small">Source: ' + f.src + '</div></div>'
+  ).join('');
+}
+
+function refreshCurrentDR(){
+  try{
+    const yr = parseInt($('retireYear').value,10);
+    const mo = parseInt($('retireMonth').value,10);
+    if(!(yr>=1986 && yr<=2026)){ $('currentDR').value = '— (enter a valid year)'; return; }
+    const br = getBracket(yr*100+mo);
+    const last = DR_ROWS[DR_ROWS.length-1];
+    const basic = Number($('basicPension').value.trim());
+    const slab = (isFinite(basic) && basic>0) ? slabAllow(basic, br) : 0;
+    const slabTxt = slab>0 ? ' + ₹' + slab + ' slab allow.' : '';
+    $('currentDR').value = last.dr[br-5].toFixed(2) + '%' + slabTxt + ' (' + BPS_NAMES[br] + ')';
+  }catch(err){
+    $('currentDR').value = '—';
+  }
+}
+
+/* ---------- UI state ---------- */
+function setCollapsed(bodyId, btnId, collapsed){
+  $(bodyId).classList.toggle('body-hidden', collapsed);
+  $(btnId).textContent = collapsed ? 'Show' : 'Hide';
+}
+function toggleBody(bodyId, btnId){
+  setCollapsed(bodyId, btnId, !$(bodyId).classList.contains('body-hidden'));
+}
+
+function markStale(){
+  $('resultsSection').style.display = 'none';
+  $('printBtn').disabled = true;
+  $('statusLine').textContent = 'Inputs changed. Press Calculate to update results.';
+}
+
+function onInputChange(e){
+  if(!e.target.closest || !e.target.closest('#inputPanel,#optionsPanel,#factorsPanel')) return;
+  if(e.target.id==='currentDR') return;
+  refreshCurrentDR();
+  markStale();
+}
+
+function applyDefaults(){
+  $('retireMonth').value = '6';
+  $('retireYear').value = '2011';
+  $('basicPension').value = '';
+  $('exGratia').value = '0';
+  $('arrearBasis').value = 'sc';
+  FACTORS.forEach(f => { $(f.id).value = f.def; });
+  setCollapsed('factorsBody', 'factorsBtn', true);
+  $('resultsSection').style.display = 'none';
+  $('printBtn').disabled = true;
+  $('statusLine').textContent = 'Enter the details and press Calculate.';
+  refreshCurrentDR();
+}
+
+function init(){
+  buildFactorInputs();
+  renderReference();
+  applyDefaults();
+
+  $('calcBtn').addEventListener('click', calculate);
+  $('resetBtn').addEventListener('click', applyDefaults);
+  $('printBtn').addEventListener('click', () => { if(!$('printBtn').disabled) window.print(); });
+  $('factorsBtn').addEventListener('click', () => toggleBody('factorsBody','factorsBtn'));
+  $('drBtn').addEventListener('click', () => toggleBody('drBody','drBtn'));
+  document.addEventListener('input', onInputChange);
+  document.addEventListener('change', onInputChange);
+}
+
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
